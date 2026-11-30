@@ -46,7 +46,7 @@ createSVolSnap(){
     [ ! -d $3 ] && btrfs sub snapshot $2 $3
 }
 mountHome(){
-    [ -n "$_hm" ] && mount -t btrfs $_hm $1 && _hfl=0
+    [ -n "$_hm" ] && mount -t btrfs -o rw $_hm $1 && _hfl=0
 }
 _rt=$(getBtrfsMnts / )
 _hm=$(getBtrfsMnts /home )
@@ -54,7 +54,7 @@ _hfl=
 [ -z "$_rt" ] && exit 0
 [ "$_rt" = "$_hm" ] && _hm=
 
-mount -t btrfs $_rt /mnt
+mount -t btrfs -o rw $_rt /mnt
 
 for i in $(mount | awk '{if($5 == "btrfs"){print $3}}' | grep -v "/m\(nt\|edia\)" ); do
     if [ -z "$_snp" ]; then
@@ -120,7 +120,7 @@ if [ -n "$(which dracut )" ]; then
 		umount /mnt$i
 	done
 else
-    _cfg=/etc/grub.d/40_custom
+    _cfg=/etc/default/grub.d/40_custom
     if [ ! -f ${_cfg}.1 ]; then
 	    cp ${_cfg}{,.1} # we keep a copy for future update-grub calls
     else
