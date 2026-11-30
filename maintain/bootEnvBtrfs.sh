@@ -71,11 +71,11 @@ for i in $(mount | awk '{if($5 == "btrfs"){print $3}}' | grep -v "/m\(nt\|edia\)
     _src=$(getBtrfsMnts $i )
     case "$_src" in
         "$_rt" )
-            createSVolSnap /mnt/$_snp $i/$_snp /mnt/$_snp/$(getBtrfsFlgs $i ) $_snp || exit 0
+            createSVolSnap /mnt/$_snp $i/$_snp /mnt/$_snp/$(getBtrfsFlgs $i ) $_snp || break
             ;;
         "$_hm" )
             [ -z "$_hfl" ] && mountHome /mnt/@/mnt
-            createSVolSnap /mnt/@/mnt/$_snp $i/$_snp /mnt/@/mnt/$_snp/$(getBtrfsFlgs $i ) $_snp || exit 0
+            createSVolSnap /mnt/@/mnt/$_snp $i/$_snp /mnt/@/mnt/$_snp/$(getBtrfsFlgs $i ) $_snp || break
             ;;
     esac
 done
@@ -107,8 +107,15 @@ if [ -n "$(which dracut )" ]; then
         sed -i "s|\(subvol=/\)|\1$_snp/|g" /mnt/etc/dracut.conf.d/90-tpm2.conf
         _nid=$(uuidgen | sed 's|-||g' )
         echo $_nid > /mnt/etc/machine-id
+    else
+        _nid=$(cat /mnt/etc/machine-id )
     fi
-    [ "$_nid" != "$(cat /etc/machine-id )" ] && chroot /mnt /etc/kernel/postinst.d/zzz-dracut-regenerate-all $_kver
+    if [ "$_nid" != "$(cat /etc/machine-id )" ] && [ ! -f /mnt/boot/efi/EFI/Linux/linux-$_kver-$_nid.efi ]; then
+        if ! mount | awk '{if($3 == "/mnt/var"){print $0}}' | grep ".\+"; then
+            chroot /mnt mount /var
+        fi
+        chroot /mnt /etc/kernel/postinst.d/zzz-dracut-regenerate-all $_kver || exit $?
+    fi
 	for i in $(baseSys | sort -r ); do
 		umount /mnt$i
 	done
