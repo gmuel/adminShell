@@ -145,7 +145,7 @@ copyHolds(){
     if [ -z "$3" ] || ! zut::exists $1; then
         return 0
     fi
-    for _hld in $(zut::getHold $1 | awk '{print $2}' | grep "^last" ); do
+    for _hld in $(zut::getHold $1 | awk '{print $2}' | grep "^last" | grep -v "${3//$_bck/}" ); do
         zfs hold $_hld $2 && zfs release $_hld $1
     done
     zut::hasHold $2 $3 || zfs hold $3 $2
@@ -184,7 +184,11 @@ send(){
         _tds=$_trg${_ds0//$_zp/}
         local _prt=$(lastSent $_ds0 $2 $_tds | cut -d@ -f2 )
         [ "$(zut::getProp $_ds0 encryption )" == "off" ] && _opts=v || _opts=wv
-        [ -z "$5" ] && sendSnap $_ds0 $_tds "$_rop" $_prt || sendRange  $_ds0 $_tds "$_rop" $_prt
+        if [ -z "$5" ]; then
+            sendSnap $_ds0 $_tds "$_rop" $_prt || return $?
+        else
+            sendRange  $_ds0 $_tds "$_rop" $_prt || return $?
+        fi
         copyHolds $_ds0@{$_prt,$_dt} $2
     done
     clean $1 $2 $1@$_prt
