@@ -150,6 +150,33 @@ copyHolds(){
     done
     zut::hasHold $2 $3 || zfs hold $3 $2
 }
+sendSnap(){
+    _ds0=$1; _tds=$2; _rop=$3; _prt=$4
+    if zut::exists $_tds && ! zut::exists $_tds@$_dt; then
+        if [ -z "$_prt" ]; then
+            zfs send -$_opts $_ds0@$_dt | zfs receive $_rop $_tds@$_dt || return $ERR_FL_SND
+        else
+            zfs send -$_opts -i $_ds0@{$_prt,$_dt} | zfs receive $_rop $_tds || return $ERR_FL_SND
+        fi
+    fi
+}
+sendRange(){
+    _ds0=$1; _tds=$2; _rop=$3; _prt=$4
+    for _snp in $(zut::listAllSnaps $_ds0 ); do
+        _snm=$(echo $_snp | cut -d@ -f2 )
+        if [[ "$_snm" < "$_prt" ]] || zut::exists $_tds@$_snm; then
+            _prt0=$_snp && continue
+        fi
+        [[ "$_snm" > "$_dt" ]] && break
+        if [ -z "$_prt0" ]; then
+            zfs send -$_opts $_snp | zfs receive $_rop $_tds@$_snm || return $ERR_FL_SND
+        else
+            zfs send -$_opts -i $_prt0 $_snp | zfs receive $_rop $_tds || return $ERR_FL_SND
+        fi
+        _prt0=$_snp
+    done
+    return 0
+}
 send(){
     local _trg=$4
     local _rop="-u -o canmount=off -o readonly=on"
@@ -157,13 +184,7 @@ send(){
         _tds=$_trg${_ds0//$_zp/}
         local _prt=$(lastSent $_ds0 $2 $_tds | cut -d@ -f2 )
         [ "$(zut::getProp $_ds0 encryption )" == "off" ] && _opts=v || _opts=wv
-        if zut::exists $_tds && ! zut::exists $_tds@$_dt; then
-            if [ -z "$_prt" ]; then
-                zfs send -$_opts $__ds0@$_dt | zfs receive $_rop $_tds@$_dt || return $ERR_FL_SND
-            else
-                zfs send -$_opts -i $_ds0@{$_prt,$_dt} | zfs receive $_rop $_tds || return $ERR_FL_SND
-            fi
-        fi
+        [ -z "$5" ] && sendSnap $_ds0 $_tds "$_rop" $_prt || sendRange  $_ds0 $_tds "$_rop" $_prt
         copyHolds $_ds0@{$_prt,$_dt} $2
     done
     clean $1 $2 $1@$_prt
@@ -192,12 +213,13 @@ main(){
             _dt=$_dt0
             zut::exists $_src@$_dt || exit $ERR_NO_SDS
             _snt1=${_snt}_${_src}
+            _snt2=${_snt}_${_src}
             ;;
         full)
             _snt1=${_snt}_$_zp
             _src=$_zp
             createSnap $_zp
-            lastHold.sh $_zp
+#            lastHold.sh $_zp
             bootEnv.sh delete
             blockingClone.sh $_zp
             bootEnv.sh create
@@ -206,7 +228,7 @@ main(){
             _src=$_zp/home
             _snt1=${_snt}_$_src
             createSnap $_src
-            lastHold.sh $_src 2
+#            lastHold.sh $_src 2
             ;;
         ''|none)
             ;;
@@ -216,7 +238,7 @@ main(){
             if [ -n "$_ds" ]; then
                 _snt1=${_snt}_$_src
                 createSnap $_src
-                lastHold.sh $_src
+#                lastHold.sh $_src
             else
                 exit $ERR_NO_SDS
             fi
@@ -235,7 +257,7 @@ main(){
             _trg=$_bck
         fi
 #        backup-full-zfs.sh $_sfl $_zp $_trg
-        send $_src ${_snt1}_$_bck $_trg${_src//"$_zp"/} $_trg $_snt1
+        send $_src ${_snt1}_$_bck $_trg${_src//"$_zp"/} $_trg $_snt2
         _flg=$?
         if [ $_flg != 0 ]; then
             reportFail $_uuid $_flg
