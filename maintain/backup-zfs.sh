@@ -148,7 +148,9 @@ copyHolds(){
     for _hld in $(zut::getHold $1 | awk '{print $2}' | grep "^last" | grep -v "${3//$_bck/}" ); do
         zfs hold $_hld $2 && zfs release $_hld $1
     done
-    zut::hasHold $2 $3 || zfs hold $3 $2
+    if ! zut::hasHold $2 $3; then
+        zfs hold $3 $2 && zfs release $3 $2
+    fi
 }
 sendSnap(){
     _ds0=$1; _tds=$2; _rop=$3; _prt=$4
