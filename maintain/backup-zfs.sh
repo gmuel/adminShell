@@ -149,7 +149,7 @@ copyHolds(){
         zfs hold $_hld $2 && zfs release $_hld $1
     done
     if ! zut::hasHold $2 $3; then
-        zfs hold $3 $2 && zfs release $3 $2
+        zfs hold $3 $2 && zfs release $3 $1
     fi
 }
 sendSnap(){
