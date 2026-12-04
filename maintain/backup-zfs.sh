@@ -225,7 +225,7 @@ main(){
             _snt1=${_snt}_$_zp
             _src=$_zp
             createSnap $_zp
-#            lastHold.sh $_zp
+            lastHold.sh $_zp
             bootEnv.sh delete
             blockingClone.sh $_zp
             bootEnv.sh create
@@ -234,7 +234,7 @@ main(){
             _src=$_zp/home
             _snt1=${_snt}_$_src
             createSnap $_src
-#            lastHold.sh $_src 2
+            lastHold.sh $_src 2
             ;;
         ''|none)
             ;;
@@ -244,7 +244,7 @@ main(){
             if [ -n "$_ds" ]; then
                 _snt1=${_snt}_$_src
                 createSnap $_src
-#                lastHold.sh $_src
+                lastHold.sh $_src
             else
                 exit $ERR_NO_SDS
             fi
