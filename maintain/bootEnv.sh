@@ -179,15 +179,25 @@ revert(){
         rm -vf $_efi
     done
 }
+signEFI(){
+    sbsign --key /boot/efikeys/db.key --cert /boot/efikeys/db.crt --output {,}$1
+}
+findSudoer(){
+    zut::findSudoer
+}
 activateBE(){
     mountRootUSR || return $?
     prepChr
-    if [ "$(cat /etc/machine-id )" != "$(cat $_mnt/etc/machine-id )" ]; then
+    _nid=$(cat $_mnt/etc/machine-id )
+    if [ "$(cat /etc/machine-id )" != "$_nid" ]; then
 		umount /boot/efi
 		systemctl daemon-reload
 		chroot $_mnt mount -a
-		chroot $_mnt dracut -vf --kver $(filterKver )
-		resetRtDS
+        _kver=$(filterKver )
+        mount --bind -o ro {,/mnt}/home
+        mount --bind -o ro {,/mnt}/home/$(findSudoer )
+		chroot $_mnt /etc/kernel/postinst.d/zzz-dracut-regenerate-all $_kver
+		# resetRtDS
 		return 0
     fi
     return $NO_MCH_ID

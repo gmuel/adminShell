@@ -50,7 +50,7 @@ zut::getHold(){
     zfs holds $1 -H
 }
 zut::hasHold(){
-    _tg=${2:-$1}
+    local _tg=${2:-$1}
     if [ "$_tg" = "$1" ]; then
         zut::getHold $1 | grep -q "$1"
     else
@@ -76,4 +76,15 @@ zut::getClone(){
 }
 zut::hasClone(){
     [ -n "$(zut::getClone $1 )" ]
+}
+zut::findSudoer(){
+    for i in /home/*; do
+        _nm=$(basename $i )
+        [ "$(id -u $_nm )" = "1000" ] && echo $_nm && break
+    done
+}
+zut::createDS(){
+    if ! zut::exists $1; then
+        zfs create $2 $1
+    fi
 }
