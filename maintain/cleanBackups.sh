@@ -3,6 +3,23 @@
 _td=$(date +%j )
 _fl=bin/cleanBackup.conf
 . zfs-utils.sh
+helptxt(){
+    cat << EOH
+    $0 [options] DATASET
+
+    Checks all snapshots age on DATASET and according to a config file 'bin/cleanBackup.conf'
+    adds 'recent', 'XX-DATASET_NAME' holds and releases all but the n-th configured snapshot hold
+
+    Options
+        -h/--help print this message
+
+    Arguments
+        DATASET top level dataset to be prepared for clean
+
+    Example
+        $0 backup-pool/my-machine
+EOH
+}
 set -x
 
 getHold(){
@@ -15,7 +32,7 @@ setHolds(){
         _hld=$(basename $_snp | cut -d@ -f1 )
         _lhd=
         _tgg=found
-        for _mx in $(awk "{if(\$1 == \"$_hld\"){print \$2}}" $_fl ); do
+        for _mx in $(grep -v '^#' $_fl | awk "{if(\$1 == \"$_hld\"){print \$2}}"); do
             if [ $_dff -ge $_mx ]; then
                 zut::setHold $_snp $_mx-$_hld -r
                 [ -n "$_ldl" ] && zut::release $_snp $_lhl -r
@@ -45,11 +62,11 @@ setLast(){
 printMtch(){
     _frst=$(echo $1 | cut -d- -f1 )
     _scnd=$(echo $1 | cut -d- -f2 )
-    awk "{if(\$2 == \"$_frst\" && \$1 == \"$_scnd\"){print \$3}}" $_fl
+    grep -v '^#' $_fl | awk "{if(\$2 == \"$_frst\" && \$1 == \"$_scnd\"){print \$3}}"
 }
 mergeDiffs(){
     _str=
-    for i in $(awk '{print $2}' $_fl | sort | uniq ); do
+    for i in $(grep -v '^#' $_fl | awk '{print $2}' | sort | uniq ); do
         [ -z "$_str" ] && _str=$i || _str="$_str\|$i"
     done
     echo $_str
@@ -72,6 +89,13 @@ removeHolds(){
 }
 
 main(){
+    case "$1" in
+    
+    -h|--help)
+        helpTxt
+        return 0
+        ;;
+    esac
     setFirst $1
     setLast $1
     setHolds $1
