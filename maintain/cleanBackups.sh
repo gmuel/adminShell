@@ -29,17 +29,17 @@ setHolds(){
     for _snp in $(zut::listAllSnaps $1); do
         _dt=$(echo $_snp | cut -d@ -f2 )
         _dff=$(($_td-$(date -d $_dt +%j )))
-        _hld=$(basename $_snp | cut -d@ -f1 )
+        _hld=$(echo $_snp | cut -d@ -f1 )
         _lhd=
         _tgg=found
         for _mx in $(grep -v '^#' $_fl | awk "{if(\$1 == \"$_hld\"){print \$2}}"); do
             if [ $_dff -ge $_mx ]; then
-                zut::setHold $_snp $_mx-$_hld -r
+                zut::setHold $_snp ${_mx}_$_hld -r
                 [ -n "$_ldl" ] && zut::release $_snp $_lhl -r
                 _tgg=
                 break
             elif [ $_dff -lt $_mx ]; then
-                _tmp=$_mx-$_hld
+                _tmp=${_mx}_$_hld
                 [ -z "$_ldl" ] && zut::hasHold $_snp $_tmp && _ldl=$_tmp
 
             fi
@@ -57,11 +57,11 @@ setFirst(){
     setSnapHold $1 zut::firstSnap
 }
 setLast(){
-    setSnapHold $1 zut::lastSnap
+    lastHold.sh $1 1 last
 }
 printMtch(){
-    _frst=$(echo $1 | cut -d- -f1 )
-    _scnd=$(echo $1 | cut -d- -f2 )
+    _frst=$(echo $1 | cut -d_ -f1 )
+    _scnd=$(echo $1 | cut -d_ -f2 )
     grep -v '^#' $_fl | awk "{if(\$2 == \"$_frst\" && \$1 == \"$_scnd\"){print \$3}}"
 }
 mergeDiffs(){
