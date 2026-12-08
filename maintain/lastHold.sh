@@ -62,7 +62,9 @@ _sz=${2:-1}
 [ $_sz -gt 3 ] && _sz=3
 _zp0=$(echo $_zp | cut -d/ -f2 )
 _flg=${3:-''}
-[ -z "$_flg" ] && [ "$_zp0" = "$_zp" ] && _flg=$_FLG || _flg=$(basename $_zp )
+if [ -z "$_flg" ]; then
+    [ "$_zp0" = "$_zp" ] && _flg=$_FLG || _flg=$(basename $_zp )
+fi
 _clnm0=
 _snpnm=
 _lsts=( $(zut::lastSnap $_zp $_sz ) )
