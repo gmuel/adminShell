@@ -49,6 +49,9 @@ zut::poolName(){
 zut::getHold(){
     zfs holds $1 -H
 }
+zut::setHold(){
+    zut::hasHold $1 $2 || zfs hold ${3:-''} $2 $1
+}
 zut::hasHold(){
     local _tg=${2:-$1}
     if [ "$_tg" = "$1" ]; then
@@ -56,6 +59,9 @@ zut::hasHold(){
     else
         zut::getHold $1 | awk "{if(\$2 == \"$_tg\"){print \$0}}" | grep -q "$1"
     fi
+}
+zut::release(){
+    zut::hasHold $1 $2 && zfs release ${3:-''} $2 $1
 }
 zut::listNoHoldSnaps(){
     for _snp in $(zut::listAllSnaps $1 ); do
