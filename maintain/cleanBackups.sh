@@ -1,0 +1,81 @@
+#!/bin/bash
+
+_td=$(date +%j )
+_fl=bin/cleanBackup.conf
+. zfs-utils.sh
+set -x
+
+getHold(){
+    zut::getHold $1 $2 | awk '{print $2}'
+}
+setHolds(){
+    for _snp in $(zut::listAllSnaps $1); do
+        _dt=$(echo $_snp | cut -d@ -f2 )
+        _dff=$(($_td-$(date -d $_dt +%j )))
+        _hld=$(basename $_snp | cut -d@ -f1 )
+        _lhd=
+        _tgg=found
+        for _mx in $(awk "{if(\$1 == \"$_hld\"){print \$2}}" $_fl ); do
+            if [ $_dff -ge $_mx ]; then
+                zut::setHold $_snp $_mx-$_hld -r
+                [ -n "$_ldl" ] && zut::release $_snp $_lhl -r
+                _tgg=
+                break
+            elif [ $_dff -lt $_mx ]; then
+                _tmp=$_mx-$_hld
+                [ -z "$_ldl" ] && zut::hasHold $_snp $_tmp && _ldl=$_tmp
+
+            fi
+        done
+        [ -n "$_tgg" ] && zut::setHold $_snp recent -r
+    done
+}
+setSnapHold(){
+    local _tsn=$(eval "$2 $1")
+    [ -z "$_tsn" ] && return 0
+    _hld=$(echo $2 | cut -dS -f1 | sed "s|zut::||g")
+    zut::setHold $_tsn $_hld -r
+}
+setFirst(){
+    setSnapHold $1 zut::firstSnap
+}
+setLast(){
+    setSnapHold $1 zut::lastSnap
+}
+printMtch(){
+    _frst=$(echo $1 | cut -d- -f1 )
+    _scnd=$(echo $1 | cut -d- -f2 )
+    awk "{if(\$2 == \"$_frst\" && \$1 == \"$_scnd\"){print \$3}}" $_fl
+}
+mergeDiffs(){
+    _str=
+    for i in $(awk '{print $2}' $_fl | sort | uniq ); do
+        [ -z "$_str" ] && _str=$i || _str="$_str\|$i"
+    done
+    echo $_str
+}
+
+removeHolds(){
+    _frst=1
+    _mtch=$(mergeDiffs)
+    for _snp in $(zut::listAllSnaps $1); do
+        zut::hasHold $_snp first && continue
+        zut::hasHold $_snp 'last' && break
+        _hld=$(getHold $_snp | grep "\($_mtch\)")
+        [ -z "$_hld" ] && break
+        _fct=$(printMtch $_hld)
+        if [ $((${_frst}%${_fct})) -ne 0 ]; then
+            zut::release $_snp $_hld -r
+        fi
+        _frst=$(($_frst+1))
+    done
+}
+
+main(){
+    setFirst $1
+    setLast $1
+    setHolds $1
+    removeHolds $1
+}
+
+main $1
