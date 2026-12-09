@@ -61,7 +61,10 @@ _zp=${1:-$(zut::getRootPool )}
 _sz=${2:-1}
 [ $_sz -gt 3 ] && _sz=3
 _zp0=$(echo $_zp | cut -d/ -f2 )
-[ "$_zp0" = "$_zp" ] && _flg=$_FLG || _flg=$(basename $_zp )
+_flg=${3:-''}
+if [ -z "$_flg" ]; then
+    [ "$_zp0" = "$_zp" ] && _flg=$_FLG || _flg=$(basename $_zp )
+fi
 _clnm0=
 _snpnm=
 _lsts=( $(zut::lastSnap $_zp $_sz ) )
