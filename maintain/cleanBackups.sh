@@ -71,7 +71,16 @@ mergeDiffs(){
     done
     echo $_str
 }
-
+getHoldDayDiff(){
+    _ts=$(LC_ALL=C getHold $1 | awk "{if(\$2 == \"$2\"){print \$4,\$5,\$6,\$7}}")
+    _dyt=$(date +%j); _dyh=$(date -d "$_ts" +%j)
+    if [ $_dyt -ge $_dyh ]; then
+        echo $(($_dyt-$_dyh))
+    else
+        _lst=$(date -d "$(($(date +%Y)-1))-12-31" +%j)
+        echo $(($_lst+$_dyt-$_dyh))
+    fi
+}
 removeHolds(){
     _frst=1
     _mtch=$(mergeDiffs)
@@ -79,9 +88,11 @@ removeHolds(){
         zut::hasHold $_snp first && continue
         zut::hasHold $_snp 'last' && break
         _hld=$(getHold $_snp | grep "\($_mtch\)")
+        [ -z "$_hld" ] && continue
+        _dff=$(getHoldDayDiff $_snp $_hld )
         [ -z "$_hld" ] && break
         _fct=$(printMtch $_hld)
-        if [ $((${_frst}%${_fct})) -ne 0 ]; then
+        if [ $((${_frst}%${_fct})) -ne 0 ] && [ $_dff -eq 0 ]; then
             zut::release $_snp $_hld -r
         fi
         _frst=$(($_frst+1))
