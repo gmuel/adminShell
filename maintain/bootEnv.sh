@@ -109,7 +109,10 @@ mountRootUSR(){
     initDSs || return $?
     mountDS $_rt $_mnt
     _ds=$(zut::listCloneDS $_zp | grep "/usr\$" )
-    [ -z "$_ds" ] && return $NO_USR_DS
+    if [ -z "$_ds" ]; then
+        [ "$(zut::getProp $_zp/usr mountpoint)" = "none" ] && return 0
+        return $NO_USR_DS
+    fi
     mountDS $_ds $_mnt/usr
 }
 adjustFS(){
@@ -130,6 +133,7 @@ adjustDrct(){
 adjustMnts(){
     for i in $(zut::listCloneDS $1 | grep "rpool\(/[^/]\+\)/\(ROOT/[^/]\+\|usr\|var\)\$" ); do
         _ds=$(zut::getProp $i origin | cut -d@ -f1 )
+        [ "$(zut::getProp $_ds mountpoint)" = "none" ] && continue
         if [ -n "$_ds" ]; then
             _mpt=$(zfs get mountpoint -Ho value $_ds )
             [ "$_mpt" = "/" ] && zfs set -u mountpoint=/mnt $i || zfs set -u mountpoint=$_mpt $i
@@ -141,6 +145,7 @@ adjustMnts(){
 createBE(){
     mountRootUSR || return $?
     [ "$(cat /etc/machine-id )" != "$(cat $_mnt/etc/machine-id )" ] && return 0
+    [ -z "$_ds" ] && _ds=$(dirname $_rt)
     _bs=$(dirname $_ds )
     adjustFS $_bs
     adjustDrct
