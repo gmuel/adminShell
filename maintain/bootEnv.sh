@@ -126,8 +126,8 @@ adjustFS(){
 adjustDrct(){
     _cfg=$(for i in $(ls $_mnt/etc/dracut.conf.d/*.conf ); do grep -l "^kernel_cmdline" $i; done )
     [ -z "$_cfg" ] && return $NO_DRC_CFG
-    if grep $_rt0 $_cfg ; then
-        sed -i "s|$_rt0|$_rt|g" $_cfg # | grep $_rt
+    if grep "\($_rt0\|AUTO\)" $_cfg ; then
+        sed -i "s=\($_rt0\|AUTO\)=$_rt=g" $_cfg # | grep $_rt
     fi
 }
 adjustMnts(){
