@@ -52,12 +52,14 @@ set -o pipefail
 _zp=${1:-$(zut::getRootPool )}
 [ -z "$_zp" ] && exit
 _clnm0=
-
 for _ds in $(zut::listNonCloneDS $_zp | grep "$_zp\(\|/\(ROOT\(\|/[^/]\+\)\|usr\|var\)\)\$" ); do
     [ "$(zut::getProp $_ds mountpoint )"  = "none" ] && continue
     _lst=$(zut::lastSnap $_ds | tail -1 )
     _snpnm=$(echo $_lst | cut -d@ -f2 )
-    [ -z "$_clnm0" ] && _clnm0=$_zp/$_snpnm
+    if [ -z "$_clnm0" ]; then
+        _clnm0=$_zp/$_snpnm
+        [ "$(zut::listCloneDS $_zp | head -1)" != "$_clnm0" ] && bootEnv.sh delete || exit 0
+    fi
     _clnm=$_clnm0${_ds//$_zp/}
     if zut::exists $_clnm ; then
         break
@@ -69,8 +71,4 @@ for _ds in $(zut::listNonCloneDS $_zp | grep "$_zp\(\|/\(ROOT\(\|/[^/]\+\)\|usr\
     zfs clone $_lst $_clnm
 done
 
-zut::listCloneDS $_zp | grep "^$_zp/[^/]\+\$" | while read _ds; do
-    [ -n "$_ds0" ] && zfs destroy -r $_ds0 # && break
-    _ds0=$_ds
-done
 exit 0
